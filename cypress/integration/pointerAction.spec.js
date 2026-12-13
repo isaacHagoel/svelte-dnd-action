@@ -1,5 +1,5 @@
 import {dndzone} from "../../src/pointerAction";
-import {DRAGGED_ELEMENT_ID} from "../../src/constants";
+import {DRAGGED_ELEMENT_ID, SHADOW_ELEMENT_ATTRIBUTE_NAME} from "../../src/constants";
 
 function createZone(options = {}) {
     const zone = document.createElement("div");
@@ -60,6 +60,80 @@ function stubTimeouts() {
             window.clearTimeout = originalClearTimeout;
         }
     };
+}
+
+function createListZone(container, ids, itemWidthPx, options) {
+    const zone = document.createElement("div");
+    zone.style.display = "flex";
+    zone.style.height = "50px";
+    container.appendChild(zone);
+    let items = ids.map(id => ({id}));
+    function render() {
+        zone.replaceChildren(
+            ...items.map(() => {
+                const el = document.createElement("div");
+                el.style.flexShrink = "0";
+                el.style.width = `${itemWidthPx}px`;
+                el.style.height = "30px";
+                return el;
+            })
+        );
+    }
+    render();
+    const action = dndzone(zone, {...options, items});
+    const handleItems = e => {
+        items = e.detail.items;
+        render();
+        action.update({...options, items});
+    };
+    zone.addEventListener("consider", handleItems);
+    zone.addEventListener("finalize", handleItems);
+    return {action, zone};
+}
+
+function mouseEvent(type, {x, y}) {
+    return new MouseEvent(type, {button: 0, clientX: x, clientY: y, bubbles: true, cancelable: true});
+}
+
+// drags a 100px item into a morphDisabled zone of 40px items and reports where the drop animation sends it
+function dropWideItemOnNarrowShadow(dir) {
+    const timeouts = stubTimeouts();
+    const animationFrameCallbacks = [];
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    window.requestAnimationFrame = callback => animationFrameCallbacks.push(callback);
+
+    const container = document.createElement("div");
+    container.dir = dir;
+    // the spec frame can be zero-wide, which would put RTL content at negative x
+    container.style.cssText = "position: absolute; top: 0; left: 0; width: 500px";
+    document.body.appendChild(container);
+    const options = {type: "rtl-drop", flipDurationMs: 100};
+    const origin = createListZone(container, ["wide"], 100, options);
+    const target = createListZone(container, ["a", "b"], 40, {...options, morphDisabled: true});
+
+    const itemRect = origin.zone.children[0].getBoundingClientRect();
+    const start = {x: itemRect.left + 50, y: itemRect.top + 15};
+    origin.zone.children[0].dispatchEvent(mouseEvent("mousedown", start));
+    window.dispatchEvent(mouseEvent("mousemove", {x: start.x + 5, y: start.y}));
+    const targetRect = target.zone.getBoundingClientRect();
+    const dropPoint = {x: dir === "rtl" ? targetRect.left + 60 : targetRect.right - 60, y: targetRect.top + 25};
+    window.dispatchEvent(mouseEvent("mousemove", dropPoint));
+    // starts observing, which moves the shadow element into the target zone
+    animationFrameCallbacks.splice(0).forEach(callback => callback());
+    window.dispatchEvent(mouseEvent("mouseup", dropPoint));
+
+    const draggedEl = document.getElementById(DRAGGED_ELEMENT_ID);
+    const landingLeft = parseFloat(draggedEl.style.left) + new DOMMatrix(draggedEl.style.transform).m41;
+    const landing = {left: landingLeft, right: landingLeft + parseFloat(draggedEl.style.width)};
+    const shadowRect = target.zone.querySelector(`[${SHADOW_ELEMENT_ATTRIBUTE_NAME}]`).getBoundingClientRect();
+
+    timeouts.runAll();
+    origin.action.destroy();
+    target.action.destroy();
+    container.remove();
+    timeouts.restore();
+    window.requestAnimationFrame = originalRequestAnimationFrame;
+    return {landing, shadowRect};
 }
 
 describe("pointerAction", () => {
@@ -188,6 +262,20 @@ describe("pointerAction", () => {
             animationFrameCallbacks.forEach(callback => callback());
             expect(created.zone.parentElement).to.equal(null);
             window.requestAnimationFrame = originalRequestAnimationFrame;
+        });
+    });
+
+    it("lands an unmorphed dragged element on the shadow element's left edge in an LTR zone", () => {
+        cy.then(() => {
+            const {landing, shadowRect} = dropWideItemOnNarrowShadow("ltr");
+            expect(landing.left).to.be.closeTo(shadowRect.left, 0.5);
+        });
+    });
+
+    it("lands an unmorphed dragged element on the shadow element's right edge in an RTL zone", () => {
+        cy.then(() => {
+            const {landing, shadowRect} = dropWideItemOnNarrowShadow("rtl");
+            expect(landing.right).to.be.closeTo(shadowRect.right, 0.5);
         });
     });
 });

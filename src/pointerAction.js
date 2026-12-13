@@ -323,8 +323,11 @@ function animateDraggedToFinalPosition(shadowElIdx, callback) {
         shadowElIdx > -1
             ? getBoundingRectNoTransforms(shadowElDropZone.children[shadowElIdx], false)
             : getBoundingRectNoTransforms(shadowElDropZone, false);
+    // with morphDisabled the dragged element can be wider or narrower than the shadow element, so align the edges the items start from
+    const isRtl = getWindowOf(shadowElDropZone).getComputedStyle(shadowElDropZone).direction === "rtl";
+    const draggedElLeft = parseFloat(draggedEl.style.left);
     const newTransform = {
-        x: shadowElRect.left - parseFloat(draggedEl.style.left),
+        x: isRtl ? shadowElRect.right - (draggedElLeft + parseFloat(draggedEl.style.width)) : shadowElRect.left - draggedElLeft,
         y: shadowElRect.top - parseFloat(draggedEl.style.top)
     };
     const {dropAnimationDurationMs} = dzToConfig.get(shadowElDropZone);

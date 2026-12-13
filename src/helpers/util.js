@@ -10,6 +10,15 @@ export function getWindowOf(el) {
 }
 
 /**
+ * Whether the element lays out right-to-left, whether that comes from its own dir attribute, an ancestor's or CSS
+ * @param {Element} el
+ * @return {boolean}
+ */
+export function isRTL(el) {
+    return getWindowOf(el).getComputedStyle(el).direction === "rtl";
+}
+
+/**
  * Schedules a timeout on the given window. Work for a zone runs on the zone's window: the browser throttles
  * or stops the timers of a hidden window, and the loading window can be hidden while the zone's is not.
  * @param {Window} win

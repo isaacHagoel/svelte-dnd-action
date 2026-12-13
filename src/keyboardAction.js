@@ -3,7 +3,7 @@ import {isKeyboardDragTriggerKey} from "./keyboardDragTrigger";
 import {styleActiveDropZones, styleInactiveDropZones} from "./helpers/styler";
 import {dispatchConsiderEvent, dispatchFinalizeEvent} from "./helpers/dispatcher";
 import {initAria, announceToScreenReader, destroyAria} from "./helpers/aria";
-import {getWindowOf, toString} from "./helpers/util";
+import {getWindowOf, isRTL, toString} from "./helpers/util";
 import {printDebug} from "./constants";
 
 const DEFAULT_DROP_ZONE_TYPE = "--any--";
@@ -320,9 +320,17 @@ export function dndzone(node, options) {
         return isDragging && node === focusedDz && isInDragDocument(node) && e.currentTarget === focusedItem && e.target === focusedItem;
     }
 
+    // in a right-to-left zone the next item is to the left, so the horizontal arrows swap meaning
+    function getLogicalKey(key) {
+        if ((key === "ArrowLeft" || key === "ArrowRight") && isRTL(node)) {
+            return key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+        }
+        return key;
+    }
+
     function handleKeyDown(e) {
         printDebug(() => ["handling key down", e.key]);
-        switch (e.key) {
+        switch (getLogicalKey(e.key)) {
             case "Enter":
             case " ": {
                 // keys outside the configured trigger belong to the consumer - don't claim them in any way

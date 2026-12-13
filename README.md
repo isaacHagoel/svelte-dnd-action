@@ -230,7 +230,7 @@ The setting is global to the document and applies to every dndzone. Different zo
 
 -   Tab into a dnd container to get a description and instructions
 -   Tab into an item and press the _Space_/_Enter_ key to enter dragging-mode (see `setKeyboardDragTrigger` to narrow this to one key). The reader will tell the user a drag has started.
--   Use the _arrow keys_ while in dragging-mode to change the item's position in the list (down and right are the same, up and left are the same). The reader will tell the user about position changes.
+-   Use the _arrow keys_ while in dragging-mode to change the item's position in the list (down and right are the same, up and left are the same; in a right-to-left list left moves the item toward the end of the list and right toward the start). The reader will tell the user about position changes.
 -   Tab to another dnd container while in dragging-mode in order to move the item to it (the item will be moved to it when it gets focus). The reader will tell the user that item was added to the new list.
 -   Press the drag-trigger key while focused on an item, or the _Escape_ key anywhere to exit dragging mode. The reader will tell the user that they are no longer dragging.
 -   Clicking on another item while in drag mode will make it the new drag target. Clicking outside of any draggable will exit dragging-mode (and tell the user)

@@ -65,7 +65,7 @@ function findRelevantScrollContainers(dropZones) {
         findScrollableParents(dz).forEach(container => scrollingContainers.add(container));
         // The scrolling element might have overflow visible and still be scrollable
         const {scrollingElement} = dz.ownerDocument;
-        if (scrollingElement.scrollHeight > scrollingElement.clientHeight || scrollingElement.scrollWidth > scrollingElement.clientHeight) {
+        if (scrollingElement.scrollHeight > scrollingElement.clientHeight || scrollingElement.scrollWidth > scrollingElement.clientWidth) {
             scrollingContainers.add(scrollingElement);
         }
     }

@@ -32,7 +32,7 @@ import {
     DRAGGED_LEFT_TYPES,
     DRAGGED_OVER_INDEX_EVENT_NAME
 } from "./helpers/dispatcher";
-import {areArraysShallowEqualSameOrder, areObjectsShallowEqual, clearTimeoutIn, getWindowOf, setTimeoutIn, toString} from "./helpers/util";
+import {areArraysShallowEqualSameOrder, areObjectsShallowEqual, clearTimeoutIn, getWindowOf, isRTL, setTimeoutIn, toString} from "./helpers/util";
 import {getBoundingRectNoTransforms, findCenterOfElement} from "./helpers/intersection";
 
 const DEFAULT_DROP_ZONE_TYPE = "--any--";
@@ -324,10 +324,9 @@ function animateDraggedToFinalPosition(shadowElIdx, callback) {
             ? getBoundingRectNoTransforms(shadowElDropZone.children[shadowElIdx], false)
             : getBoundingRectNoTransforms(shadowElDropZone, false);
     // with morphDisabled the dragged element can be wider or narrower than the shadow element, so align the edges the items start from
-    const isRtl = getWindowOf(shadowElDropZone).getComputedStyle(shadowElDropZone).direction === "rtl";
     const draggedElLeft = parseFloat(draggedEl.style.left);
     const newTransform = {
-        x: isRtl ? shadowElRect.right - (draggedElLeft + parseFloat(draggedEl.style.width)) : shadowElRect.left - draggedElLeft,
+        x: isRTL(shadowElDropZone) ? shadowElRect.right - (draggedElLeft + parseFloat(draggedEl.style.width)) : shadowElRect.left - draggedElLeft,
         y: shadowElRect.top - parseFloat(draggedEl.style.top)
     };
     const {dropAnimationDurationMs} = dzToConfig.get(shadowElDropZone);

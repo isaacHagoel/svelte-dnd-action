@@ -124,6 +124,9 @@ function copyStylesFromTo(copyFromEl, copyToEl) {
                 s.startsWith("display") ||
                 s.startsWith("flex") ||
                 s.startsWith("border") ||
+                // the dragged element is attached to the body, so it would lose a direction it inherits from an ancestor such as a dir="rtl" wrapper
+                s === "direction" ||
+                s === "unicode-bidi" ||
                 s === "opacity" ||
                 s === "color" ||
                 s === "list-style-type" ||

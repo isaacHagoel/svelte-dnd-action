@@ -1,4 +1,4 @@
-import {getWindowOf} from "./util";
+import {getWindowOf, isRTL} from "./util";
 
 // This is based off https://stackoverflow.com/questions/27745438/how-to-compute-getboundingclientrect-without-considering-transforms/57876601#57876601
 // It removes the transforms that are potentially applied by the flip animations
@@ -148,8 +148,17 @@ export function calcDistanceFromPointToCenter(point, el) {
  */
 export function isElementOffDocument(el) {
     const rect = getAbsoluteRect(el);
-    const {documentElement} = el.ownerDocument;
-    return rect.right < 0 || rect.left > documentElement.scrollWidth || rect.bottom < 0 || rect.top > documentElement.scrollHeight;
+    const {documentElement, body} = el.ownerDocument;
+    if (rect.bottom < 0 || rect.top > documentElement.scrollHeight) {
+        return true;
+    }
+    if (rect.right >= 0 && rect.left <= documentElement.scrollWidth) {
+        return false;
+    }
+    // a right-to-left document overflows to the left, so its scrollable area starts at a negative x.
+    // browsers take the page's direction from the body when there is one, otherwise from the root element
+    const minX = isRTL(body || documentElement) ? documentElement.clientWidth - documentElement.scrollWidth : 0;
+    return rect.right < minX || rect.left > minX + documentElement.scrollWidth;
 }
 
 /**

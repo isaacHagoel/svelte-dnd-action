@@ -5,6 +5,7 @@ import {dispatchConsiderEvent, dispatchFinalizeEvent} from "./helpers/dispatcher
 import {initAria, announceToScreenReader, destroyAria} from "./helpers/aria";
 import {getWindowOf, isRTL, toString} from "./helpers/util";
 import {printDebug} from "./constants";
+import {findCenterOfElement} from "./helpers/intersection";
 
 const DEFAULT_DROP_ZONE_TYPE = "--any--";
 const DEFAULT_DROP_TARGET_STYLE = {
@@ -320,17 +321,30 @@ export function dndzone(node, options) {
         return isDragging && node === focusedDz && isInDragDocument(node) && e.currentTarget === focusedItem && e.target === focusedItem;
     }
 
-    // in a right-to-left zone the next item is to the left, so the horizontal arrows swap meaning
-    function getLogicalKey(key) {
-        if ((key === "ArrowLeft" || key === "ArrowRight") && isRTL(node)) {
-            return key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+    // in a right-to-left row the next item is to the left, so the horizontal arrows swap meaning there.
+    // vertical lists keep right = down and left = up, whatever their direction
+    function getLogicalKey(e) {
+        const {key} = e;
+        if ((key !== "ArrowLeft" && key !== "ArrowRight") || !ownsArrowKey(e) || !isRTL(node)) {
+            return key;
         }
-        return key;
+        const item = e.currentTarget;
+        const neighbour = item.nextElementSibling || item.previousElementSibling;
+        if (!neighbour) {
+            return key;
+        }
+        const itemCenter = findCenterOfElement(item);
+        const neighbourCenter = findCenterOfElement(neighbour);
+        const isRow = Math.abs(neighbourCenter.x - itemCenter.x) > Math.abs(neighbourCenter.y - itemCenter.y);
+        if (!isRow) {
+            return key;
+        }
+        return key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
     }
 
     function handleKeyDown(e) {
         printDebug(() => ["handling key down", e.key]);
-        switch (getLogicalKey(e.key)) {
+        switch (getLogicalKey(e)) {
             case "Enter":
             case " ": {
                 // keys outside the configured trigger belong to the consumer - don't claim them in any way

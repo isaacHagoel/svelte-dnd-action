@@ -28,8 +28,9 @@ describe("right-to-left support", () => {
     });
 
     describe("keyboard reordering", () => {
-        function grabMiddleItem(dir) {
-            const created = createList(document, {label: "Row", names: ["a", "b", "c"], type: "rtl-keys", style: {display: "flex"}});
+        function grabMiddleItem(dir, layout = "row") {
+            const style = layout === "row" ? {display: "flex"} : {};
+            const created = createList(document, {label: "List", names: ["a", "b", "c"], type: "rtl-keys", style});
             created.zone.dir = dir;
             cleanups.push(() => {
                 created.action.destroy();
@@ -46,10 +47,12 @@ describe("right-to-left support", () => {
             {dir: "rtl", arrow: "ArrowLeft", expected: ["a", "c", "b"]},
             {dir: "rtl", arrow: "ArrowRight", expected: ["b", "a", "c"]},
             {dir: "rtl", arrow: "ArrowDown", expected: ["a", "c", "b"]},
-            {dir: "rtl", arrow: "ArrowUp", expected: ["b", "a", "c"]}
-        ].forEach(({dir, arrow, expected}) => {
-            it(`moves the item the way ${arrow} points in a ${dir} zone`, () => {
-                const created = grabMiddleItem(dir);
+            {dir: "rtl", arrow: "ArrowUp", expected: ["b", "a", "c"]},
+            {dir: "rtl", layout: "column", arrow: "ArrowRight", expected: ["a", "c", "b"]},
+            {dir: "rtl", layout: "column", arrow: "ArrowLeft", expected: ["b", "a", "c"]}
+        ].forEach(({dir, layout = "row", arrow, expected}) => {
+            it(`moves the item with ${arrow} as expected in a ${dir} ${layout}`, () => {
+                const created = grabMiddleItem(dir, layout);
                 key(created.element("b"), arrow);
                 expect(created.names()).to.deep.equal(expected);
                 key(created.element("b"), "Escape");
@@ -76,26 +79,49 @@ describe("right-to-left support", () => {
     });
 
     describe("isElementOffDocument in a right-to-left document", () => {
-        it("treats an element in the left overflow of a scrolled RTL document as on the document", () => {
+        ["html", "body"].forEach(dirOn => {
+            it(`treats an element in the left overflow of a scrolled RTL document as on the document (dir on ${dirOn})`, () => {
+                const {documentElement, body} = document;
+                const dirEl = dirOn === "html" ? documentElement : body;
+                const originalDir = dirEl.dir;
+                const originalBodyStyle = body.getAttribute("style");
+                dirEl.dir = "rtl";
+                body.style.width = "3000px";
+                body.style.height = "10px";
+                const el = document.createElement("div");
+                el.style.cssText = "position: fixed; left: 10px; top: 0; width: 20px; height: 20px";
+                body.appendChild(el);
+                cleanups.push(() => {
+                    el.remove();
+                    window.scrollTo(0, 0);
+                    dirEl.dir = originalDir;
+                    if (originalBodyStyle === null) body.removeAttribute("style");
+                    else body.setAttribute("style", originalBodyStyle);
+                });
+                window.scrollTo(-(documentElement.scrollWidth - documentElement.clientWidth), 0);
+                expect(window.scrollX, "the document scrolled into its left overflow").to.be.below(-100);
+                expect(isElementOffDocument(el)).to.equal(false);
+            });
+        });
+
+        it("still treats an element beyond the left overflow as off the document", () => {
             const {documentElement, body} = document;
-            const originalDir = documentElement.dir;
             const originalBodyStyle = body.getAttribute("style");
-            documentElement.dir = "rtl";
+            body.dir = "rtl";
             body.style.width = "3000px";
             body.style.height = "10px";
             const el = document.createElement("div");
-            el.style.cssText = "position: fixed; left: 10px; top: 0; width: 20px; height: 20px";
             body.appendChild(el);
             cleanups.push(() => {
                 el.remove();
                 window.scrollTo(0, 0);
-                documentElement.dir = originalDir;
+                body.dir = "";
                 if (originalBodyStyle === null) body.removeAttribute("style");
                 else body.setAttribute("style", originalBodyStyle);
             });
-            window.scrollTo(-(documentElement.scrollWidth - documentElement.clientWidth), 0);
-            expect(window.scrollX, "the document scrolled into its left overflow").to.be.below(-100);
-            expect(isElementOffDocument(el)).to.equal(false);
+            const overflow = documentElement.scrollWidth - documentElement.clientWidth;
+            el.style.cssText = `position: fixed; left: ${-overflow - 100}px; top: 0; width: 20px; height: 20px`;
+            expect(isElementOffDocument(el)).to.equal(true);
         });
     });
 });

@@ -148,11 +148,17 @@ export function calcDistanceFromPointToCenter(point, el) {
  */
 export function isElementOffDocument(el) {
     const rect = getAbsoluteRect(el);
-    const {documentElement} = el.ownerDocument;
-    // a right-to-left document overflows to the left, so its scrollable area starts at a negative x
-    const minX = isRTL(documentElement) ? documentElement.clientWidth - documentElement.scrollWidth : 0;
-    const maxX = minX + documentElement.scrollWidth;
-    return rect.right < minX || rect.left > maxX || rect.bottom < 0 || rect.top > documentElement.scrollHeight;
+    const {documentElement, body} = el.ownerDocument;
+    if (rect.bottom < 0 || rect.top > documentElement.scrollHeight) {
+        return true;
+    }
+    if (rect.right >= 0 && rect.left <= documentElement.scrollWidth) {
+        return false;
+    }
+    // a right-to-left document overflows to the left, so its scrollable area starts at a negative x.
+    // browsers take the page's direction from the body when there is one, otherwise from the root element
+    const minX = isRTL(body || documentElement) ? documentElement.clientWidth - documentElement.scrollWidth : 0;
+    return rect.right < minX || rect.left > minX + documentElement.scrollWidth;
 }
 
 /**

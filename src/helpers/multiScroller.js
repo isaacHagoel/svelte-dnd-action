@@ -63,11 +63,9 @@ function findRelevantScrollContainers(dropZones) {
     const scrollingContainers = new Set();
     for (let dz of dropZones) {
         findScrollableParents(dz).forEach(container => scrollingContainers.add(container));
-        // The scrolling element might have overflow visible and still be scrollable
-        const {scrollingElement} = dz.ownerDocument;
-        if (scrollingElement.scrollHeight > scrollingElement.clientHeight || scrollingElement.scrollWidth > scrollingElement.clientWidth) {
-            scrollingContainers.add(scrollingElement);
-        }
+        // The scrolling element might have overflow visible and still be scrollable. It is always included because the page
+        // can become scrollable during the drag (e.g. when the shadow element grows a list), and the scroller checks for overflow on every tick
+        scrollingContainers.add(dz.ownerDocument.scrollingElement);
     }
     return scrollingContainers;
 }

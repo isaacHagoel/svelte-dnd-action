@@ -6,10 +6,10 @@ Bugfix: right-to-left (RTL) layouts.
 
 -   In a `morphDisabled` RTL zone, the drop animation lines up the right edges of the dragged and shadow elements, so a wider or narrower item no longer lands past its place and jumps. Thanks to [@nureddinhaji](https://github.com/nureddinhaji) for [#714](https://github.com/isaacHagoel/svelte-dnd-action/pull/714).
 -   The dragged element keeps its `direction` when `dir="rtl"` is set on a wrapper or zone rather than on `<html>`, instead of switching to left-to-right while it is dragged.
--   A drag on a horizontally scrolled RTL page no longer counts as leaving the document when the dragged element is over the page's left overflow.
--   In an RTL zone, keyboard dragging with _ArrowLeft_ moves the item toward the end of the list and _ArrowRight_ toward the start, matching the direction the item moves on screen. _ArrowUp_ and _ArrowDown_ are unchanged.
+-   A drag on a horizontally scrolled RTL page (`dir="rtl"` on `<html>` or `<body>`) no longer counts as leaving the document when the dragged element is over the page's left overflow.
+-   In a horizontal RTL list, keyboard dragging with _ArrowLeft_ moves the item toward the end of the list and _ArrowRight_ toward the start, matching the direction the item moves on screen. Vertical lists and _ArrowUp_/_ArrowDown_ are unchanged.
 
-Bugfix: auto-scroll now picks up a document that only scrolls horizontally (the check compared `scrollWidth` with `clientHeight`).
+Bugfix: the document is always considered for auto-scroll during a pointer drag, so a page that only becomes scrollable mid-drag, or only scrolls horizontally, still scrolls (the old check compared `scrollWidth` with `clientHeight`).
 
 ### [0.9.81](https://github.com/isaacHagoel/svelte-dnd-action/pull/711)
 

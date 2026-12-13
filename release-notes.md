@@ -1,6 +1,6 @@
 ## Svelte Dnd Action - Release Notes
 
-### [0.9.82](https://github.com/isaacHagoel/svelte-dnd-action/pull/PRNUM)
+### [0.9.82](https://github.com/isaacHagoel/svelte-dnd-action/pull/715)
 
 Bugfix: right-to-left (RTL) layouts.
 

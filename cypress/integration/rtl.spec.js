@@ -28,10 +28,19 @@ describe("right-to-left support", () => {
     });
 
     describe("keyboard reordering", () => {
+        const layouts = {
+            row: {zone: {display: "flex"}},
+            column: {zone: {}},
+            "row-reverse": {zone: {display: "flex", flexDirection: "row-reverse", width: "300px"}, itemWidths: ["80px", "80px", "80px"]},
+            "column of unequal widths": {zone: {width: "400px"}, itemWidths: ["40px", "300px", "40px"]}
+        };
         function grabMiddleItem(dir, layout = "row") {
-            const style = layout === "row" ? {display: "flex"} : {};
-            const created = createList(document, {label: "List", names: ["a", "b", "c"], type: "rtl-keys", style});
+            const {zone, itemWidths} = layouts[layout];
+            const created = createList(document, {label: "List", names: ["a", "b", "c"], type: "rtl-keys", style: zone});
             created.zone.dir = dir;
+            if (itemWidths) {
+                ["a", "b", "c"].forEach((name, i) => (created.element(name).style.width = itemWidths[i]));
+            }
             cleanups.push(() => {
                 created.action.destroy();
                 created.zone.remove();
@@ -49,7 +58,11 @@ describe("right-to-left support", () => {
             {dir: "rtl", arrow: "ArrowDown", expected: ["a", "c", "b"]},
             {dir: "rtl", arrow: "ArrowUp", expected: ["b", "a", "c"]},
             {dir: "rtl", layout: "column", arrow: "ArrowRight", expected: ["a", "c", "b"]},
-            {dir: "rtl", layout: "column", arrow: "ArrowLeft", expected: ["b", "a", "c"]}
+            {dir: "rtl", layout: "column", arrow: "ArrowLeft", expected: ["b", "a", "c"]},
+            {dir: "rtl", layout: "row-reverse", arrow: "ArrowRight", expected: ["a", "c", "b"]},
+            {dir: "rtl", layout: "row-reverse", arrow: "ArrowLeft", expected: ["b", "a", "c"]},
+            {dir: "rtl", layout: "column of unequal widths", arrow: "ArrowRight", expected: ["a", "c", "b"]},
+            {dir: "rtl", layout: "column of unequal widths", arrow: "ArrowLeft", expected: ["b", "a", "c"]}
         ].forEach(({dir, layout = "row", arrow, expected}) => {
             it(`moves the item with ${arrow} as expected in a ${dir} ${layout}`, () => {
                 const created = grabMiddleItem(dir, layout);

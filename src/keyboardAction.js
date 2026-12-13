@@ -5,7 +5,7 @@ import {dispatchConsiderEvent, dispatchFinalizeEvent} from "./helpers/dispatcher
 import {initAria, announceToScreenReader, destroyAria} from "./helpers/aria";
 import {getWindowOf, isRTL, toString} from "./helpers/util";
 import {printDebug} from "./constants";
-import {findCenterOfElement} from "./helpers/intersection";
+import {getBoundingRectNoTransforms} from "./helpers/intersection";
 
 const DEFAULT_DROP_ZONE_TYPE = "--any--";
 const DEFAULT_DROP_TARGET_STYLE = {
@@ -321,22 +321,28 @@ export function dndzone(node, options) {
         return isDragging && node === focusedDz && isInDragDocument(node) && e.currentTarget === focusedItem && e.target === focusedItem;
     }
 
-    // in a right-to-left row the next item is to the left, so the horizontal arrows swap meaning there.
-    // vertical lists keep right = down and left = up, whatever their direction
+    // in a right-to-left row the next item usually sits to the left, so the horizontal arrows swap meaning there.
+    // the layout decides: a vertical list keeps right = down, and a row-reverse row whose next item sits to the right keeps the keys
     function getLogicalKey(e) {
         const {key} = e;
         if ((key !== "ArrowLeft" && key !== "ArrowRight") || !ownsArrowKey(e) || !isRTL(node)) {
             return key;
         }
         const item = e.currentTarget;
-        const neighbour = item.nextElementSibling || item.previousElementSibling;
+        const next = item.nextElementSibling;
+        const neighbour = next || item.previousElementSibling;
         if (!neighbour) {
             return key;
         }
-        const itemCenter = findCenterOfElement(item);
-        const neighbourCenter = findCenterOfElement(neighbour);
-        const isRow = Math.abs(neighbourCenter.x - itemCenter.x) > Math.abs(neighbourCenter.y - itemCenter.y);
-        if (!isRow) {
+        const itemRect = getBoundingRectNoTransforms(item);
+        const neighbourRect = getBoundingRectNoTransforms(neighbour);
+        const sharesRow = neighbourRect.top < itemRect.bottom && neighbourRect.bottom > itemRect.top;
+        if (!sharesRow) {
+            return key;
+        }
+        const neighbourIsToTheLeft = neighbourRect.left + neighbourRect.right < itemRect.left + itemRect.right;
+        const nextIsToTheLeft = neighbour === next ? neighbourIsToTheLeft : !neighbourIsToTheLeft;
+        if (!nextIsToTheLeft) {
             return key;
         }
         return key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";

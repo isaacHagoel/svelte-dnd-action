@@ -126,21 +126,36 @@ describe("a drag in another window uses that window's timers and styles", () => 
         let observed;
         cy.then({timeout: 10000}, () => {
             const {win, list} = createListInFrame({names: manyNames, style: {overflow: "auto", height: "90px"}, ...LONG_OBSERVATION});
+            async function waitForFrames(count) {
+                for (let i = 0; i < count; i++) {
+                    await new Promise(resolve => win.requestAnimationFrame(resolve));
+                }
+            }
             return withLoadingWindowGlobals(pausedTimers, async () => {
-                list.element("item 0").dispatchEvent(mouse(win, "mousedown", 50, 15));
-                win.dispatchEvent(mouse(win, "mousemove", 50, 80));
-                await sleepIn(win, 100);
-                const first = list.zone.scrollTop;
-                await sleepIn(win, 300);
-                const second = list.zone.scrollTop;
-                win.dispatchEvent(mouse(win, "mouseup", 50, 80));
-                await sleepIn(win, 50);
+                let first;
+                let second;
+                try {
+                    list.element("item 0").dispatchEvent(mouse(win, "mousedown", 50, 15));
+                    win.dispatchEvent(mouse(win, "mousemove", 50, 80));
+                    // Scroll distance is per frame, not per millisecond. Sample before even a fast display can reach the end.
+                    await waitForFrames(5);
+                    first = list.zone.scrollTop;
+                    await waitForFrames(10);
+                    second = list.zone.scrollTop;
+                } finally {
+                    win.dispatchEvent(mouse(win, "mouseup", 50, 80));
+                }
                 const atDrop = list.zone.scrollTop;
-                await sleepIn(win, 200);
-                observed = {kept: second > first, stoppedAfterDrop: list.zone.scrollTop === atDrop, roomLeft: atDrop < list.zone.scrollHeight - 90};
+                await waitForFrames(5);
+                observed = {
+                    started: first > 0,
+                    kept: second > first,
+                    stoppedAfterDrop: list.zone.scrollTop === atDrop,
+                    roomLeft: atDrop < list.zone.scrollHeight - list.zone.clientHeight
+                };
             });
         });
-        cy.then(() => expect(observed).to.deep.equal({kept: true, stoppedAfterDrop: true, roomLeft: true}));
+        cy.then(() => expect(observed).to.deep.equal({started: true, kept: true, stoppedAfterDrop: true, roomLeft: true}));
     });
 
     it("auto-scrolls the iframe's document near the edge of the iframe's viewport", () => {

@@ -1,0 +1,20 @@
+section {
+    display: inline-block;
+    vertical-align: top;
+    width: 160px;
+    min-height: 120px;
+    margin: 8px;
+    padding: 4px;
+    border: 1px solid black;
+}
+section > div {
+    height: 30px;
+    margin: 4px 0;
+    border: 1px solid grey;
+}
+.handle {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    background: grey;
+}

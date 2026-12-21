@@ -1,18 +1,18 @@
 <script>
-    import {onDestroy} from "svelte";
+    import {mount, onDestroy, unmount} from "svelte";
     import Lists from "./Lists.svelte";
 
-    let showFrame = true;
+    let showFrame = $state(true);
     let frameComponent;
     let popup;
     let popupComponent;
-    let message = "";
-    let frameMessage = "";
+    let message = $state("");
+    let frameMessage = $state("");
 
     // The same compiled component and library instance are used in all documents.
     // Svelte styles must also be available in the document into which the component is mounted.
     function mountLists(doc, prefix, title, sourceDoc) {
-        const component = new Lists({target: doc.body, props: {prefix, title}});
+        const component = mount(Lists, {target: doc.body, props: {prefix, title}});
         for (const style of sourceDoc.querySelectorAll("style")) {
             if (!style.id || !doc.getElementById(style.id)) doc.head.appendChild(style.cloneNode(true));
         }
@@ -20,8 +20,12 @@
         return component;
     }
 
+    function destroy(component) {
+        if (component) unmount(component);
+    }
+
     function loadFrame(event) {
-        frameComponent?.$destroy();
+        destroy(frameComponent);
         const frame = event.currentTarget;
         if (!frame.contentDocument) {
             frameMessage = "Playground isolates iframe documents for visitors. To try this part, log in, fork/save this app and reload it, or use Download app and run it locally.";
@@ -32,14 +36,14 @@
     }
 
     function toggleFrame() {
-        frameComponent?.$destroy();
+        destroy(frameComponent);
         frameComponent = undefined;
         frameMessage = "";
         showFrame = !showFrame;
     }
 
     function releasePopup() {
-        popupComponent?.$destroy();
+        destroy(popupComponent);
         popupComponent = undefined;
         popup = undefined;
     }
@@ -70,10 +74,10 @@
     }
 
     onDestroy(() => {
-        frameComponent?.$destroy();
+        destroy(frameComponent);
         if (popup) {
             popup.removeEventListener("pagehide", releasePopup);
-            popupComponent?.$destroy();
+            destroy(popupComponent);
             popup.close();
         }
     });
@@ -93,8 +97,8 @@
         </ul>
     </details>
     <div class="controls">
-        <button on:click={toggleFrame}>{showFrame ? "Remove iframe" : "Recreate iframe"}</button>
-        <button on:click={openPopup}>Open popup</button>
+        <button onclick={toggleFrame}>{showFrame ? "Remove iframe" : "Recreate iframe"}</button>
+        <button onclick={openPopup}>Open popup</button>
     </div>
     <p class="status" role="status">{message}</p>
     <p class="status" role="status">{frameMessage}</p>
@@ -103,8 +107,8 @@
         <iframe
             title="Drag-and-drop lists in a same-origin iframe"
             srcdoc="<!doctype html><html lang='en'><head><title>Iframe lists</title></head><body></body></html>"
-            on:load={loadFrame}
-        />
+            onload={loadFrame}
+        ></iframe>
     {/if}
 </main>
 

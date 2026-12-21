@@ -1,0 +1,21 @@
+{
+    "contentMappers": [
+        {
+            "package": "@sveltejs/ts-content-mapper"
+        }
+    ],
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": false,
+        "verbatimModuleSyntax": true,
+        "types": ["vite/client"],
+        "paths": {
+            "svelte-dnd-action": ["../../dist/index.d.ts"]
+        }
+    },
+    "include": ["./*.svelte", "./*.ts"]
+}

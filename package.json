@@ -1,7 +1,8 @@
 {
     "name": "svelte-dnd-action",
-    "description": "*An awesome drag and drop library for Svelte 3 and 4 (not using the browser's built-in dnd, thanks god): Rich animations, nested containers, touch support and more *",
+    "description": "*An awesome drag and drop library for Svelte 5 (not using the browser's built-in dnd, thanks god): Rich animations, nested containers, touch support and more *",
     "version": "0.9.82",
+    "type": "module",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/isaacHagoel/svelte-dnd-action.git"
@@ -13,46 +14,45 @@
     },
     "homepage": "https://github.com/isaacHagoel/svelte-dnd-action#readme",
     "module": "dist/index.mjs",
-    "main": "dist/index.js",
+    "main": "dist/index.mjs",
     "types": "dist/index.d.ts",
     "svelte": "src/index.js",
     "exports": {
         ".": {
-            "import": {
-                "types": "./dist/index.d.ts",
-                "default": "./dist/index.mjs"
-            },
-            "require": {
-                "types": "./dist/index.d.ts",
-                "default": "./dist/index.js"
-            },
-            "svelte": "./src/index.js"
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.mjs",
+            "svelte": "./src/index.js",
+            "default": "./dist/index.mjs"
         }
     },
     "scripts": {
+        "pretest": "yarn build && yarn build:svelte5",
         "test": "cypress run",
-        "lint": "eslint .",
+        "build:svelte5": "svelte-check --workspace cypress/svelte5 --fail-on-warnings --compiler-warnings action_deprecated:ignore && vite build --config cypress/svelte5/vite.config.js",
+        "lint": "eslint",
         "format": "prettier --write .",
-        "build": "yarn lint && rollup -c",
-        "prepublishOnly": "yarn build"
+        "build": "yarn lint && vite build",
+        "prepublishOnly": "yarn build",
+        "prepare": "husky"
     },
     "dependencies": {},
     "devDependencies": {
-        "@babel/core": "^7.9.6",
-        "@babel/preset-env": "^7.9.6",
-        "@rollup/plugin-node-resolve": "^6.0.0",
-        "babel-jest": "^26.0.1",
-        "cypress": "15.18.1",
-        "eslint": "^7.11.0",
-        "husky": "^4.3.0",
-        "lint-staged": "^10.5.1",
-        "prettier": "^2.1.2",
-        "rollup": "^2.79.2",
-        "rollup-plugin-babel": "^4.3.2",
-        "rollup-plugin-copy": "^3.3.0"
+        "@eslint/js": "^10.0.1",
+        "@sveltejs/ts-content-mapper": "^0.2.1",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
+        "cypress": "16.6.0",
+        "eslint": "^10.17.0",
+        "globals": "^17.15.0",
+        "husky": "^9.1.7",
+        "lint-staged": "^17.7.1",
+        "prettier": "^3.10.3",
+        "svelte": "^5.63.0",
+        "svelte-check": "^4.8.1",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4"
     },
     "peerDependencies": {
-        "svelte": ">=3.23.0 || ^5.0.0-next.0"
+        "svelte": ">=5.29.0"
     },
     "keywords": [
         "svelte",
@@ -67,13 +67,8 @@
         "src",
         "dist"
     ],
-    "husky": {
-        "hooks": {
-            "pre-commit": "lint-staged"
-        }
-    },
     "lint-staged": {
-        "*.js": "eslint --cache --fix",
-        "*.{js,css,md}": "prettier --write"
+        "*.js": "eslint --cache --fix --no-warn-ignored",
+        "*.{js,mjs,css,md}": "prettier --write"
     }
 }

@@ -8,3 +8,4 @@ cypress/videos
 cypress/screenshots
 
 /.eslintcache
+cypress/svelte5/dist

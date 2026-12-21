@@ -2,15 +2,17 @@
     import {dndzone} from "svelte-dnd-action";
     import {flip} from "svelte/animate";
 
-    export let prefix;
-    export let title;
+    let {prefix, title} = $props();
     const flipDurationMs = 150;
-    let todo = [
+    // The ids are made once, from the prefix the lists are mounted with
+    // svelte-ignore state_referenced_locally
+    let todo = $state([
         {id: `${prefix}-plan`, text: "Plan the example"},
         {id: `${prefix}-build`, text: "Build something"},
         {id: `${prefix}-test`, text: "Test with a keyboard"}
-    ];
-    let done = [{id: `${prefix}-read`, text: "Read the instructions"}];
+    ]);
+    // svelte-ignore state_referenced_locally
+    let done = $state([{id: `${prefix}-read`, text: "Read the instructions"}]);
 </script>
 
 <section class="board" aria-label={title}>
@@ -21,9 +23,13 @@
             <div
                 class="list"
                 aria-label={`${title}: To do`}
-                use:dndzone={{items: todo, type: "tasks", flipDurationMs}}
-                on:consider={e => (todo = e.detail.items)}
-                on:finalize={e => (todo = e.detail.items)}
+                {@attach dndzone(() => ({
+                    items: todo,
+                    type: "tasks",
+                    flipDurationMs,
+                    onconsider: e => (todo = e.detail.items),
+                    onfinalize: e => (todo = e.detail.items)
+                }))}
             >
                 {#each todo as item (item.id)}
                     <div class="card" aria-label={item.text} animate:flip={{duration: flipDurationMs}}>{item.text}</div>
@@ -35,9 +41,13 @@
             <div
                 class="list"
                 aria-label={`${title}: Done`}
-                use:dndzone={{items: done, type: "tasks", flipDurationMs}}
-                on:consider={e => (done = e.detail.items)}
-                on:finalize={e => (done = e.detail.items)}
+                {@attach dndzone(() => ({
+                    items: done,
+                    type: "tasks",
+                    flipDurationMs,
+                    onconsider: e => (done = e.detail.items),
+                    onfinalize: e => (done = e.detail.items)
+                }))}
             >
                 {#each done as item (item.id)}
                     <div class="card" aria-label={item.text} animate:flip={{duration: flipDurationMs}}>{item.text}</div>

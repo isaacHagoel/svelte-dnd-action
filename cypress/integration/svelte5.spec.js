@@ -1,4 +1,4 @@
-// The zones in Svelte 5 pages, built from cypress/svelte5 against the library build in dist/.
+// The zones, as {@attach} attachments in Svelte 5 pages built from cypress/svelte5 against the library build in dist/.
 // `yarn test` builds both first (see the pretest script).
 const PAGE = "cypress/svelte5/dist/index.html";
 const UNKNOWN_OPTIONS_WARNING = "dndzone will ignore unknown options";
@@ -59,6 +59,7 @@ function shouldHaveOrder(zone, ids) {
 
 describe("Svelte 5", () => {
     afterEach(() => {
+        // the handlers are taken out of the options before the zone sees them
         cy.get("@warn").should(warn => {
             const unknownOptions = warn.getCalls().filter(call => String(call.args[0]).includes(UNKNOWN_OPTIONS_WARNING));
             expect(unknownOptions, "unknown options warnings").to.have.length(0);
@@ -69,11 +70,11 @@ describe("Svelte 5", () => {
     describe("dndzone", () => {
         beforeEach(() => visit("lists"));
 
-        it("reorders with the mouse, calling the handlers", () => {
+        it("reorders with the mouse, calling the handlers in the options", () => {
             pointerDrag('[data-id="a1"]', '[data-id="a3"]');
             shouldHaveOrder("first", ["a2", "a3", "a1"]);
             cy.get('[data-testid="log"] li').should("have.length", 1).and("have.text", "first:droppedIntoZone:a1");
-            // the zone keeps working after a drop
+            // the zone was not created again during the drag, so it keeps working
             pointerDrag('[data-id="a1"]', '[data-id="a2"]');
             shouldHaveOrder("first", ["a1", "a2", "a3"]);
         });
@@ -113,6 +114,21 @@ describe("Svelte 5", () => {
             pointerDrag('[data-id="new1"]', '[data-id="a1"]');
             shouldHaveOrder("first", ["new1", "a1", "a2", "a3"]);
             cy.get('[data-testid="log"] li').should("have.text", "first:droppedIntoZone:new1");
+        });
+
+        it("makes items pushed into the same array draggable", () => {
+            cy.get('[data-testid="push"]').click();
+            shouldHaveOrder("first", ["a1", "a2", "a3", "new1"]);
+            pointerDrag('[data-id="new1"]', '[data-id="a1"]');
+            shouldHaveOrder("first", ["new1", "a1", "a2", "a3"]);
+            cy.get('[data-testid="log"] li').should("have.text", "first:droppedIntoZone:new1");
+        });
+
+        it("rejects options that are not passed through a function", () => {
+            cy.window().then(win => {
+                expect(() => win.dnd.dndzone({items: []})).to.throw("dndzone expects a function that returns its options");
+                expect(() => win.dnd.dragHandleZone({items: []})).to.throw("dragHandleZone expects a function that returns its options");
+            });
         });
     });
 
@@ -156,7 +172,7 @@ describe("Svelte 5", () => {
             cy.get('[data-testid="shown"]').check();
             pointerDrag('[data-id="t1"]', '[data-id="t2"]');
             shouldHaveOrder("plain", ["t2", "t1"]);
-            // the handlers of the new zone are called
+            // the handlers in the options of the new zone are called
             cy.get('[data-testid="considered"]').invoke("text").then(Number).should("be.greaterThan", 0);
         });
     });

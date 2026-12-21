@@ -23,9 +23,13 @@
             <div
                 class="list"
                 aria-label={`${title}: To do`}
-                use:dndzone={{items: todo, type: "tasks", flipDurationMs}}
-                onconsider={e => (todo = e.detail.items)}
-                onfinalize={e => (todo = e.detail.items)}
+                {@attach dndzone(() => ({
+                    items: todo,
+                    type: "tasks",
+                    flipDurationMs,
+                    onconsider: e => (todo = e.detail.items),
+                    onfinalize: e => (todo = e.detail.items)
+                }))}
             >
                 {#each todo as item (item.id)}
                     <div class="card" aria-label={item.text} animate:flip={{duration: flipDurationMs}}>{item.text}</div>
@@ -37,9 +41,13 @@
             <div
                 class="list"
                 aria-label={`${title}: Done`}
-                use:dndzone={{items: done, type: "tasks", flipDurationMs}}
-                onconsider={e => (done = e.detail.items)}
-                onfinalize={e => (done = e.detail.items)}
+                {@attach dndzone(() => ({
+                    items: done,
+                    type: "tasks",
+                    flipDurationMs,
+                    onconsider: e => (done = e.detail.items),
+                    onfinalize: e => (done = e.detail.items)
+                }))}
             >
                 {#each done as item (item.id)}
                     <div class="card" aria-label={item.text} animate:flip={{duration: flipDurationMs}}>{item.text}</div>

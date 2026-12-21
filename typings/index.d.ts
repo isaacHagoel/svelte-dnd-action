@@ -1,41 +1,25 @@
-import type {ActionReturn} from "svelte/action";
+import type {Attachment} from "svelte/attachments";
 
 /**
- * A custom action to turn any container to a dnd zone and all of its direct children to draggables
+ * An attachment that turns any container to a dnd zone and all of its direct children to draggables.
  * Supports mouse, touch and keyboard interactions.
- * Dispatches two events that the container is expected to react to by modifying its list of items,
- * which will then feed back in to this action via the update function
+ * Pass a function that returns the options, not the options themselves: {@attach dndzone(() => ({items, onconsider, onfinalize}))}.
+ * The zone is created once and updated whenever state the function reads changes.
+ * The zone dispatches consider and finalize events, which call onconsider and onfinalize. The handlers are expected to
+ * update the items, which then feed back in to the zone through the function.
  */
-export declare function dndzone<T extends Item>(node: HTMLElement, options: Options<T>): ActionReturn<Options<T>, DndZoneAttributes<T>>;
-
-export declare function dndzone<T extends Item>(
-    node: HTMLElement,
-    options: Options<T>
-): {
-    update: (newOptions: Options<T>) => void;
-    destroy: () => void;
-};
+export declare function dndzone<T extends Item>(getOptions: () => Options<T>): Attachment<HTMLElement>;
 
 /**
- * A wrapper action to make it easy to work with drag handles.
- * When using this you must also use the 'dragHandle' action on an element inside each item within the zone.
+ * An attachment to make it easy to work with drag handles: {@attach dragHandleZone(() => ({items, onconsider, onfinalize}))}.
+ * When using this you must also attach 'dragHandle' to an element inside each item within the zone.
  */
-export declare function dragHandleZone<T extends Item>(node: HTMLElement, options: Options<T>): ActionReturn<Options<T>, DndZoneAttributes<T>>;
-export declare function dragHandleZone<T extends Item>(
-    node: HTMLElement,
-    options: Options<T>
-): {
-    update: (newOptions: Options<T>) => void;
-    destroy: () => void;
-};
+export declare function dragHandleZone<T extends Item>(getOptions: () => Options<T>): Attachment<HTMLElement>;
 
 /**
- * This should be used to mark drag handles inside items that belong to a 'dragHandleZone'
+ * An attachment that marks drag handles inside items that belong to a 'dragHandleZone': {@attach dragHandle}
  */
-export declare function dragHandle(node: HTMLElement): {
-    update: () => void;
-    destroy: () => void;
-};
+export declare const dragHandle: Attachment<HTMLElement>;
 
 export type TransformDraggedElementFunction = (
     element?: HTMLElement, // the dragged element.
@@ -68,12 +52,15 @@ export interface Options<T extends Item = Item> {
      * Use cursor position instead of dragged element center for drop zone detection
      */
     useCursorForDetection?: boolean;
-}
-
-export interface DndZoneAttributes<T> {
-    "on:consider"?: (e: CustomEvent<DndEvent<T>>) => void;
-    "on:finalize"?: (e: CustomEvent<DndEvent<T>>) => void;
+    /**
+     * Called with the consider event: whenever the dragged element needs to make room for itself in a new position in
+     * the items, and when it leaves. Update the items to e.detail.items.
+     */
     onconsider?: (e: CustomEvent<DndEvent<T>>) => void;
+    /**
+     * Called with the finalize event: on the target and origin zones when the dragged element is dropped into position.
+     * Update the items to e.detail.items.
+     */
     onfinalize?: (e: CustomEvent<DndEvent<T>>) => void;
 }
 

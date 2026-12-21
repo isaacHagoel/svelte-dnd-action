@@ -14,19 +14,26 @@
         return [title, trigger];
     }
 
-    const options = (): Options<Card> => ({items, flipDurationMs: 200});
+    const options = (): Options<Card> => ({items, onconsider: consider, onfinalize: consider});
 
-    function check(node: HTMLElement) {
-        // @ts-expect-error items is required
-        dndzone(node, {flipDurationMs: 200});
-        // @ts-expect-error items is required
-        dragHandleZone(node, {});
-        dragHandle(node).destroy();
+    function otherItems(e: CustomEvent<DndEvent<{id: number; other: boolean}>>) {
+        return e;
     }
+
+    // @ts-expect-error the options must be passed through a function
+    dndzone({items: []});
+    // @ts-expect-error items is required
+    dndzone(() => ({flipDurationMs: 200}));
+    // @ts-expect-error a handler for other items
+    dndzone(() => ({items, onconsider: otherItems}));
+    // @ts-expect-error a handler for other items
+    dragHandleZone(() => ({items, onfinalize: otherItems}));
+    // @ts-expect-error dragHandle is the attachment itself and takes no options
+    dragHandle({items: []});
 </script>
 
-<div use:dndzone={{items, flipDurationMs: 200}} onconsider={consider} onfinalize={consider}></div>
-<div use:dndzone={options()}></div>
-<div use:dragHandleZone={{items}} onconsider={consider} use:check>
-    <span use:dragHandle></span>
+<div {@attach dndzone(() => ({items, flipDurationMs: 200, onconsider: consider, onfinalize: consider}))}></div>
+<div {@attach dndzone(options)}></div>
+<div {@attach dragHandleZone(() => ({items, onconsider: consider}))}>
+    <span {@attach dragHandle}></span>
 </div>

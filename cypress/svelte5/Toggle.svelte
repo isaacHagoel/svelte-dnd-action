@@ -20,12 +20,12 @@
 <p>considered <output data-testid="considered">{considered}</output></p>
 
 {#if shown}
-    <section data-testid="plain" aria-label="plain" use:dndzone={{items}} onconsider={consider} onfinalize={finalize}>
+    <section data-testid="plain" aria-label="plain" {@attach dndzone(() => ({items, onconsider: consider, onfinalize: finalize}))}>
         {#each items as card (card.id)}
             <div data-id={card.id}>{card.id}</div>
         {/each}
     </section>
-    <section data-testid="with-handles" aria-label="with handles" use:dragHandleZone={{items: [{id: "th1"}]}}>
-        <div data-id="th1"><span class="handle" aria-label="drag handle" use:dragHandle></span></div>
+    <section data-testid="with-handles" aria-label="with handles" {@attach dragHandleZone(() => ({items: [{id: "th1"}]}))}>
+        <div data-id="th1"><span class="handle" aria-label="drag handle" {@attach dragHandle}></span></div>
     </section>
 {/if}

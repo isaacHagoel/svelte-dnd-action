@@ -14,10 +14,10 @@
     }
 </script>
 
-<section data-testid="handles" aria-label="handles" use:dragHandleZone={{items}} onconsider={sort} onfinalize={sort}>
+<section data-testid="handles" aria-label="handles" {@attach dragHandleZone(() => ({items, onconsider: sort, onfinalize: sort}))}>
     {#each items as card (card.id)}
         <div data-id={card.id}>
-            <span class="handle" aria-label="drag handle for {card.label}" use:dragHandle></span>
+            <span class="handle" aria-label="drag handle for {card.label}" {@attach dragHandle}></span>
             <span class="label">{card.label}</span>
         </div>
     {/each}

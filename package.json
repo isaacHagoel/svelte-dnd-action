@@ -28,7 +28,7 @@
     "scripts": {
         "pretest": "yarn build && yarn build:svelte5",
         "test": "cypress run",
-        "build:svelte5": "svelte-check --workspace cypress/svelte5 --fail-on-warnings --compiler-warnings action_deprecated:ignore && vite build --config cypress/svelte5/vite.config.js",
+        "build:svelte5": "svelte-check --workspace cypress/svelte5 --fail-on-warnings && vite build --config cypress/svelte5/vite.config.js",
         "lint": "eslint",
         "format": "prettier --write .",
         "build": "yarn lint && vite build",

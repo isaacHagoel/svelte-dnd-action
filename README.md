@@ -1,6 +1,6 @@
 # SVELTE DND ACTION [![Known Vulnerabilities](https://snyk.io/test/github/isaacHagoel/svelte-dnd-action/badge.svg?targetFile=package.json)](https://snyk.io/test/github/isaacHagoel/svelte-dnd-action?targetFile=package.json)
 
-This is a feature-complete implementation of drag and drop for Svelte using a custom action. It supports almost every imaginable drag and drop use-case, any input device and is fully accessible. <br />
+This is a feature-complete implementation of drag and drop for Svelte 5 using an [attachment](https://svelte.dev/docs/svelte/@attach). It supports almost every imaginable drag and drop use-case, any input device and is fully accessible. <br />
 It requires very minimal configuration, while offering a rich set of primitives that allow overriding basically any of its default behaviours (using the handler functions). <br /><br />
 See full features list below. <br />
 
@@ -27,14 +27,14 @@ It is being actively maintained.
 - Performant and small footprint (no external dependencies, no fluff code)
 - Fully accessible (beta) - keyboard support, aria attributes and assistive instructions for screen readers
 
-### Why a svelte action rather than a higher order component?
+### Why an attachment rather than a higher order component?
 
-A custom action allows for a much more elegant API (no slot props thanks god) as well as more control. <br />
+An attachment allows for a much more elegant API (no slot props thanks god) as well as more control. <br />
 If you prefer a generic dnd list component that accepts different child components as your abstraction, you can very easily wrap this library with one (see [here](https://svelte.dev/playground/028674733f67409c94bd52995d5906f1?version=3)).
 
 ### Installation
 
-**Pre-requisites**: svelte >= 5.29. Svelte 3 and 4 users can stay on version 0.9.x.
+**Pre-requisites**: svelte >= 5.29 (for [attachments](https://svelte.dev/docs/svelte/@attach)). Svelte 3 and 4 users can stay on version 0.9.x, which used `use:` actions.
 
 The package is ES modules only: import it, rather than `require` it or loading a UMD build with a script tag.
 
@@ -50,26 +50,42 @@ npm install --save-dev svelte-dnd-action
 
 ### Usage
 
-```html
-<div use:dndzone="{{items: myItems, ...otherOptions}}" on:consider="{handler}" on:finalize="{handler}">
-    {#each myItems as item(item.id)}
-    <div>this is now a draggable div that can be dropped in other dnd zones</div>
+```svelte
+<div {@attach dndzone(() => ({items: myItems, onconsider: handler, onfinalize: handler, ...otherOptions}))}>
+    {#each myItems as item (item.id)}
+        <div>this is now a draggable div that can be dropped in other dnd zones</div>
     {/each}
 </div>
 ```
 
+Pass `dndzone` a function that returns the options, not the options themselves. The zone is created once and updated whenever state that the function reads changes. Passing the options object directly would make Svelte create the zone again every time the items change, which they do in the middle of every drag, so `dndzone` throws if it is not given a function.
+
+### Upgrading from 0.9.x (`use:` actions)
+
+The `use:` actions are replaced with attachments:
+
+| 0.9.x                                                                   | Now                                                                     |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `use:dndzone={{items, flipDurationMs}}`                                 | `{@attach dndzone(() => ({items, flipDurationMs}))}`                    |
+| `on:consider={handleConsider} on:finalize={handleFinalize}` on the zone | `onconsider: handleConsider, onfinalize: handleFinalize` in the options |
+| `onconsider={handleConsider} onfinalize={handleFinalize}` on the zone   | `onconsider: handleConsider, onfinalize: handleFinalize` in the options |
+| `use:dragHandleZone={{items}}`                                          | `{@attach dragHandleZone(() => ({items}))}`                             |
+| `use:dragHandle`                                                        | `{@attach dragHandle}`                                                  |
+
+The zones still dispatch `consider` and `finalize` events on the element, so `onconsider`/`onfinalize` attributes keep working at runtime, but TypeScript no longer knows about them: pass the handlers in the options instead. Everything else (the other options, the events, `TRIGGERS`, `SOURCES`, `setAriaStrings` and the other exports) is unchanged.
+
 ##### Basic Example:
 
-```html
+```svelte
 <script>
     import {flip} from "svelte/animate";
     import {dndzone} from "svelte-dnd-action";
-    let items = [
+    let items = $state([
         {id: 1, name: "item1"},
         {id: 2, name: "item2"},
         {id: 3, name: "item3"},
         {id: 4, name: "item4"}
-    ];
+    ]);
     const flipDurationMs = 300;
     function handleDndConsider(e) {
         items = e.detail.items;
@@ -95,16 +111,16 @@ npm install --save-dev svelte-dnd-action
         margin: 0.15em 0;
     }
 </style>
-<section use:dndzone="{{items, flipDurationMs}}" on:consider="{handleDndConsider}" on:finalize="{handleDndFinalize}">
-    {#each items as item(item.id)}
-    <div animate:flip="{{duration: flipDurationMs}}">{item.name}</div>
+<section {@attach dndzone(() => ({items, flipDurationMs, onconsider: handleDndConsider, onfinalize: handleDndFinalize}))}>
+    {#each items as item (item.id)}
+        <div animate:flip={{duration: flipDurationMs}}>{item.name}</div>
     {/each}
 </section>
 ```
 
 ##### Input:
 
-An options-object with the following attributes:
+A function that returns an options-object with the following attributes:
 
 | Name                      | Type                 | Required?                                                                                                                                                        | Default Value                                     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -124,10 +140,12 @@ An options-object with the following attributes:
 | `useCursorForDetection`   | Boolean              | No                                                                                                                                                               | `false`                                           | Setting it to true will use the cursor position instead of the dragged element's center for drop zone detection. This improves accuracy when dragging large elements over small drop targets. Unlike `centreDraggedOnCursor`, this option does not reposition the dragged element.                                                                                                                                                                                                                                                                                                               |
 | `dropAnimationDisabled`   | Boolean              | No                                                                                                                                                               | `false`                                           | Setting it to true will disable the animation of the dropped element to its final place.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `delayTouchStart`         | Boolean \| Number    | No                                                                                                                                                               | `false`                                           | Prevents accidental drags on touch devices that should have been scrolls.<br /> • `true` – enable with sensible default (80 ms).<br /> • `number` – custom delay in milliseconds.<br /> • `false` / omitted – legacy behaviour (drag starts immediately).                                                                                                                                                                                                                                                                                                                                        |
+| `onconsider`              | Function             | Yes, in practice (see Output)                                                                                                                                    | N/A                                               | Called with the `consider` event. Update the items to `e.detail.items`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `onfinalize`              | Function             | Yes, in practice (see Output)                                                                                                                                    | N/A                                               | Called with the `finalize` event. Update the items to `e.detail.items`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ##### Output:
 
-The action dispatches two custom events:
+The zone dispatches two custom events on its element, and calls the `onconsider` and `onfinalize` options with them:
 
 - `consider` - dispatched whenever the dragged element needs to make room for itself in a new position in the items list and when it leaves. The host (your component) is expected to update the items list (you can keep a copy of the original list if you need to)
 - `finalize` - dispatched on the target and origin dnd-zones when the dragged element is dropped into position. This is the event you want to use to [save the items to the server](https://svelte.dev/playground/964fdac31cb9496da9ded35002300abb?version=3) for example.
@@ -141,7 +159,7 @@ In both cases the payload (within e.detail) is the same: an object with two attr
     - `id`: the item id of the dragged element
     - `source`: will be one of the exported list of SOURCES (Please import if you plan to use): [POINTER, KEYBOARD]
 
-You have to listen for both events and update the list of items in order for this library to work correctly.
+You have to handle both events and update the list of items in order for this library to work correctly.
 
 For advanced use-cases (ex: [custom styling for the placeholder element](https://svelte.dev/playground/9c8db8b91b2142d19dcf9bc963a27838?version=3)) you might also need to import `SHADOW_ITEM_MARKER_PROPERTY_NAME`, which marks the placeholder element that is temporarily added to the list the dragged element hovers over.
 For use cases that have recursively nested zones (ex: [crazy nesting](https://svelte.dev/playground/fe8c9eca04f9417a94a8b6041df77139?version=3)), you might want to import `SHADOW_PLACEHOLDER_ITEM_ID` in order to filter the placeholder out when passing the items in to the nested component.
@@ -152,11 +170,11 @@ If you need to manipulate the dragged element either dynamically (and don't want
 If you want screen-readers to tell the user which item is being dragged and which container it interacts with, **please add `aria-label` on the container and on every draggable item**. The library will take care of the rest.
 For example:
 
-```html
+```svelte
 <h2>{listName}</h2>
-<section aria-label="{listName}" use:dndzone="{{items, flipDurationMs}}" on:consider="{handleDndConsider}" on:finalize="{handleDndFinalize}">
-    {#each items as item(item.id)}
-    <div aria-label="{item.name}" animate:flip="{{duration: flipDurationMs}}">{item.name}</div>
+<section aria-label={listName} {@attach dndzone(() => ({items, flipDurationMs, onconsider: handleDndConsider, onfinalize: handleDndFinalize}))}>
+    {#each items as item (item.id)}
+        <div aria-label={item.name} animate:flip={{duration: flipDurationMs}}>{item.name}</div>
     {/each}
 </section>
 ```
@@ -239,19 +257,19 @@ The setting is global to the document and applies to every dndzone. Different zo
 
 ### Drag Handles Support
 
-Due to popular demand, starting in version 0.9.46 the library exports a wrapper action that greatly improves the ergonomics around using drag handles.
+Due to popular demand, starting in version 0.9.46 the library exports a wrapper (`dragHandleZone`) that greatly improves the ergonomics around using drag handles.
 Notes:
 
-- A draggable item within a `dragHandleZone` would not be draggable unless it has an element that uses the `dragHandle` action inside (doesn't have to be a direct child but has to be inside the bounding rect of the item).
+- A draggable item within a `dragHandleZone` would not be draggable unless it has an element with `{@attach dragHandle}` inside (doesn't have to be a direct child but has to be inside the bounding rect of the item).
 - Don't forget an aria-label on the handle
   Usage:
 
-```html
+```svelte
 <script>
     import {dragHandleZone, dragHandle} from "svelte-dnd-action";
     import {flip} from "svelte/animate";
 
-    let items = [
+    let items = $state([
         {
             id: 1,
             text: "Item 1"
@@ -264,7 +282,7 @@ Notes:
             id: 3,
             text: "Item 3"
         }
-    ];
+    ]);
     const flipDurationMs = 100;
 
     function handleSort(e) {
@@ -294,17 +312,19 @@ Notes:
 <h3>Drag Handles</h3>
 <p>Items can be dragged using the grey handles via mouse, touch or keyboard. The text on the items can be selected without starting a drag</p>
 <hr />
-<section use:dragHandleZone="{{ items, flipDurationMs }}" on:consider="{handleSort}" on:finalize="{handleSort}">
+<section {@attach dragHandleZone(() => ({items, flipDurationMs, onconsider: handleSort, onfinalize: handleSort}))}>
     {#each items as item (item.id)}
-    <div animate:flip="{{ duration: flipDurationMs }}">
-        <div use:dragHandle aria-label="drag-handle for {item.text}" class="handle" />
-        <span>{item.text}</span>
-    </div>
+        <div animate:flip={{duration: flipDurationMs}}>
+            <div {@attach dragHandle} aria-label="drag-handle for {item.text}" class="handle"></div>
+            <span>{item.text}</span>
+        </div>
     {/each}
 </section>
 ```
 
 ### Examples and Recipes
+
+Most of these REPLs were written for version 0.9.x, with `use:` actions. The techniques carry over: see [Upgrading from 0.9.x](#upgrading-from-09x-use-actions) for the changes to make.
 
 - [Super basic, single list, no animation](https://svelte.dev/playground/bbd709b1a00b453e94658392c97a018a?version=3)
 - [Super basic, single list, with animation](https://svelte.dev/playground/3d544791e5c24fd4aa1eb983d749f776?version=3)
@@ -354,7 +374,7 @@ See the [official example REPL](https://svelte.dev/playground/be37a2f642a14a21ae
 - If you need to make a copy an item, you allocate a new id for the copy upon creation.
 - The items in the list that is passed-in are in the same order as the children of the container (i.e the items are rendered in an #each block), and the container has no extra (and no fewer) children.
 - Any data that should "survive" when the items are dragged around and dropped should be included in the `items` array that is passed in.
-- The host component must refresh the items that are passed in to the custom-action when receiving consider and finalize events (do not omit any handler).
+- The host component must refresh the items that are passed in to the zone when receiving consider and finalize events (do not omit any handler).
 - FYI, the library assumes it is okay to add a temporary item to the items list in any of the dnd-zones while an element is dragged around.
 - Svelte's built-in transitions might not play nice with this library. Luckily, it is an easy issue to work around. There are examples above.
 
@@ -400,7 +420,7 @@ setDebugMode(true);
 
 ### Typescript
 
-The library ships its own types and needs no setup: the `onconsider` and `onfinalize` attributes of a zone are typed from its items. You can use generics to set the type of the items you are expecting in `DndEvent`, for example `DndEvent<Dog>`:
+The library ships its own types and needs no setup: the `onconsider` and `onfinalize` options of a zone are typed from its items. You can use generics to set the type of the items you are expecting in `DndEvent`, for example `DndEvent<Dog>`:
 
 ```svelte
 <script lang="ts">
@@ -426,20 +446,20 @@ The library ships its own types and needs no setup: the `onconsider` and `onfina
     }
 </script>
 
-<section use:dndzone={{items, flipDurationMs}} onconsider={handleSort} onfinalize={handleSort}>
+<section {@attach dndzone(() => ({items, flipDurationMs, onconsider: handleSort, onfinalize: handleSort}))}>
     {#each items as item (item.id)}
         <div animate:flip={{duration: flipDurationMs}}>{item.name}</div>
     {/each}
 </section>
 ```
 
-Svelte 5 prefers `onconsider` and `onfinalize` (over `on:consider` and `on:finalize`) but works both ways as long as it's consistent within a file. The `global.d.ts` declarations that older versions of this README described for Svelte 3 and 4 are no longer needed.
+A handler for other items, a missing `items` or options passed without a function are type errors. The `Options<T>` type describes what the function returns. The `global.d.ts` declarations that older versions of this README described are no longer needed.
 
 ### Nested Zones Optional Optimization (experimental)
 
 This is an experimental feature added in version 0.9.29. If you have multiple levels of nesting, the lib might do unnecessary work when dragging an element that has nested zones inside.
 Specifically, it allows nested zones within the shadow element (the placeholder under the dragged element) to register and destroy.
-This is because Svelte calls nested actions before the parent action (opposite to the rendering order).
+This is because Svelte can set up the nested zones before the zone that contains them (opposite to the rendering order).
 You can use a data attribute **on the items** to help the lib prevent this: `data-is-dnd-shadow-item-hint={item[SHADOW_ITEM_MARKER_PROPERTY_NAME]} `
 Starting with version 0.9.42. if you use the hint make sure to include it in the key you provide in your each block e.g:
 
@@ -454,10 +474,10 @@ Starting with version 0.9.42. if you use the hint make sure to include it in the
 ```svelte
 <script>
     import {dndzone, SHADOW_ITEM_MARKER_PROPERTY_NAME} from 'svelte-dnd-action';
-    let items = [];
+    let items = $state([]);
 </script>
 <section>
-    <div use:dndzone={{items}} on:consider={e => items = e.detail.items} on:finalize={e => items = e.detail.items}>
+    <div {@attach dndzone(() => ({items, onconsider: e => (items = e.detail.items), onfinalize: e => (items = e.detail.items)}))}>
         {#each items as item (item.id)}
             <div data-is-dnd-shadow-item-hint={item[SHADOW_ITEM_MARKER_PROPERTY_NAME]}>
                 <h1>{item.title}</h1>
@@ -477,7 +497,7 @@ Thank you for reading :)
 If your page is scrollable and you found that quick swipes on touch devices sometimes start a drag instead of scrolling, enable the new `delayTouchStart` option:
 
 ```sveltehtml
-<section use:dndzone={{ items, flipDurationMs, delayTouchStart: true }}>
+<section {@attach dndzone(() => ({items, flipDurationMs, delayTouchStart: true, onconsider, onfinalize}))}>
     …
 </section>
 ```

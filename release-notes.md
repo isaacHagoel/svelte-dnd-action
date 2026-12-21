@@ -2,6 +2,13 @@
 
 ### Unreleased
 
+Breaking: the zones are attachments ([#655](https://github.com/isaacHagoel/svelte-dnd-action/issues/655)). Svelte 5.62 deprecates `use:` actions in favour of `{@attach}`.
+
+- `use:dndzone={{items}}` becomes `{@attach dndzone(() => ({items}))}`, `use:dragHandleZone` becomes `{@attach dragHandleZone(() => ({items}))}` and `use:dragHandle` becomes `{@attach dragHandle}`. See "Upgrading from 0.9.x" in the README.
+- The zones take a function that returns their options, so a zone is created once and updated when the state that the function reads changes. They throw if given anything else, because an options object would make `{@attach}` create the zone again each time the items change, in the middle of every drag.
+- `onconsider` and `onfinalize` are options, typed from the items. The zones still dispatch `consider` and `finalize` events, so `onconsider`/`onfinalize` attributes still work at runtime, but they are no longer typed.
+- The `DndZoneAttributes` type is removed. `Options<T>` includes the handlers.
+
 Breaking: Svelte 5 only, ES modules only.
 
 - Requires svelte >= 5.29 (the peer dependency was `>=3.23.0`). Svelte 3 and 4 users can stay on 0.9.x.

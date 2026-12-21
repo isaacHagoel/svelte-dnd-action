@@ -9,12 +9,7 @@ const fromRoot = path => fileURLToPath(new URL(`../../${path}`, import.meta.url)
 export default defineConfig({
     root: fileURLToPath(new URL(".", import.meta.url)),
     base: "./",
-    plugins: [
-        svelte({
-            // the library's zones are use: actions, which Svelte 5.62 deprecates in favour of attachments
-            onwarn: (warning, handler) => warning.code !== "action_deprecated" && handler(warning)
-        })
-    ],
+    plugins: [svelte()],
     resolve: {
         alias: [{find: /^svelte-dnd-action$/, replacement: fromRoot("dist/index.mjs")}]
     },

@@ -85,7 +85,7 @@
 
 <main>
     <h1>Zones in other windows</h1>
-    <p>The library is loaded once, in this page. The same action also powers lists in the iframe and popup.</p>
+    <p>The library is loaded once, in this page. The same attachment also powers lists in the iframe and popup.</p>
     <p>Each document's two lists form an independent board. Neither mouse nor keyboard dragging moves items between documents.</p>
     <details open>
         <summary>How to try it</summary>
